@@ -176,17 +176,22 @@ CHAVE_5ED: list[Regra] = [
             Pendente(motivo="fendas verticais ≥ 1 cm atingindo 50 cm no "
                             "período seco (30 cm em solos rasos)",
                      fonte=CHAVE + " — requisito (b)"),
-            Pendente(motivo="ausência de contato lítico, petrocálcico ou "
+            Pendente(motivo="ausência de contato lítico ou lítico "
+                            "fragmentário, horizonte petrocálcico ou "
                             "**duripã** nos primeiros 30 cm",
                      fonte=CHAVE + " — requisito (c)"),
             Pendente(motivo="COLE ≥ 0,06 em área irrigada ou mal drenada",
                      fonte=CHAVE + " — requisito (d)"),
         )),
         fonte=CHAVE, no_recorte=False,
-        observacao="a 5ª exige ainda 'relação textural insuficiente para "
-                   "identificar um B textural', que a 6ª suprimiu; e mantém o "
-                   "**duripã** na lista de ausências dos 30 cm, que a 6ª "
-                   "retirou. Ambos em Pendente — não alteram desfecho aqui",
+        observacao="a 5ª mantém o **duripã** na lista de ausências dos 30 cm "
+                   "do requisito (c), que a 6ª retirou da definição e da "
+                   "chave (6ª, p. 115 e 122). As duas edições exigem ainda "
+                   "'relação textural insuficiente para caracterizar um B "
+                   "textural' (5ª, p. 106 e 112; 6ª, p. 115 e 122), requisito "
+                   "não formalizado em nenhuma das bases (pendência da "
+                   "auditoria de 2026-12-07; a observação anterior dizia, "
+                   "por engano, que a 6ª o suprimira)",
     ),
 
     # 4 -----------------------------------------------------------------------

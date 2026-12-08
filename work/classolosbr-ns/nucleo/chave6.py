@@ -82,10 +82,19 @@ CHAVE_6ED: list[Regra] = [
                     unidade="g/kg", fonte=CHAVE + " — requisito (a)"),
             Pendente(motivo="fendas verticais ≥ 1 cm atingindo 50 cm no "
                             "período seco", fonte=CHAVE + " — requisito (b)"),
+            Pendente(motivo="ausência de contato lítico ou lítico "
+                            "fragmentário ou horizonte petrocálcico nos "
+                            "primeiros 30 cm",
+                     fonte=CHAVE + " — requisito (c); Cap. 3, p. 115"),
             Pendente(motivo="COLE ≥ 0,06 em área irrigada ou mal drenada",
                      fonte=CHAVE + " — requisito (d)"),
         )),
         fonte=CHAVE, no_recorte=False,
+        observacao="requisito (c) acrescentado na auditoria de 2026-12-07: a "
+                   "base da tag v1.0.0 o omitia, embora a 6ª o mantenha na "
+                   "definição (p. 115) e na chave (p. 122); só o duripã sai "
+                   "da lista (o Cap. 17, p. 281, ainda o cita). Pendente, "
+                   "como na 5ª — não altera desfecho",
     ),
 
     # 3 -----------------------------------------------------------------------

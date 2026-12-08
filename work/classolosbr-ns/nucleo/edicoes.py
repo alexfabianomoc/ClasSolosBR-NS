@@ -296,9 +296,11 @@ DIFERENCAS_DOCUMENTADAS: dict[tuple[str, str], str] = {
     ("PLINTOSSOLO", "estrutura"):
         "especificação de cor do horizonte precedente na condição (b) "
         "(5ª ed., p. 104 e 261; 6ª ed., p. 269)",
-    ("VERTISSOLO", "estrutura"):
-        "requisito (c) — ausência de contato lítico, petrocálcico ou duripã "
-        "nos primeiros 30 cm — só na 5ª (5ª ed., Cap. 4)",
+    # ("VERTISSOLO", "estrutura") — removido na auditoria de 2026-12-07. O
+    # registro dizia que o requisito (c) (ausência de contato lítico,
+    # petrocálcico ou duripã nos primeiros 30 cm) existia só na 5ª; a 6ª o
+    # mantém (p. 115 e 122) e só retira o duripã, diferença que fica dentro
+    # de um Pendente nas duas bases e não altera a estrutura da condição.
 }
 
 

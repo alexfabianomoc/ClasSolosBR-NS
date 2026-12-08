@@ -49,13 +49,19 @@ from sentinela.anomalia import DetectorAnomalia  # noqa: E402
 GRADE = (0.0, 0.5, 1.0, 2.0)
 
 #: Pesos (α, β, γ) adotados — decisão do usuário de 2026-10-17. A calibração
-#: em grade sobre os erros injetados **não identifica um ponto**: 20 das 63
-#: combinações empatam em (Acerto@1, Acerto@3, MRR) no conjunto todo — as de
-#: α/β entre 1 e 2, com γ qualquer —, e o empate se repete, com 20 a 23
-#: combinações, em cada partição deixar-um-perfil-de-fora. O "(0,5; 0,5; 0)"
-#: relatado até então era só o primeiro do empate
-#: na ordem de `itertools.product`. Adotam-se os uniformes, que pertencem ao
-#: empate e preservam a tipicidade para os casos reais (monografia, §4.3.2).
+#: em grade sobre os erros injetados **não identifica um ponto**: o topo em
+#: (Acerto@1, Acerto@3, MRR) é dividido por várias das 63 combinações.
+#: AGREGADO (conjunto inteiro, 26 erros; impresso por
+#: `nucleo.avaliacao_explicador_real`): 13 combinações, com α/β em {1, 2} e
+#: γ em {0,5; 1; 2}. POR PARTIÇÃO (deixar-um-perfil-de-fora, 9 perfis;
+#: impresso por este módulo): 13 combinações em 7 partições, 15 em uma e 20
+#: em uma (conferido em 2026-12-07, auditoria-rastreabilidade-2026-12-07/
+#: execucoes/empates-calibracao.txt). Os uniformes estão no empate em todas.
+#: O "(0,5; 0,5; 0)" relatado até 2026-10-17 era, pelo registro daquela data,
+#: o primeiro do empate na ordem de `itertools.product`; com este código, γ = 0
+#: só empata numa partição (a que deixa de fora GeoTab_RN_001), e não no
+#: agregado. Adotam-se os uniformes, que pertencem ao empate e preservam a
+#: tipicidade para os casos reais (monografia, §4.3.2).
 PESOS_ADOTADOS = (1.0, 1.0, 1.0)
 PARTICOES = 5
 SEMENTE = 20261015

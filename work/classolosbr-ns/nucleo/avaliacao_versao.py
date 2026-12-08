@@ -12,6 +12,11 @@ passagem da 5ª para a 6ª muda a classe, e não divergindo onde a diferença de
 texto não muda o desfecho (por exemplo, quando a precedência da 6ª já
 captura o perfil que a exclusão da 5ª encaminhava).
 
+Um dos doze casos não corresponde a diferença documentada: o do contato
+lítico dos Vertissolos, escrito como divergência e convertido em coincidência
+na auditoria de 2026-12-07, depois de conferido que a 6ª mantém o requisito
+(c) (p. 115 e 122).
+
 A medida avalia a **implementação** contra a leitura da norma registrada
 aqui; ela não verifica a leitura. Perfis são sintéticos, salvo onde
 indicado: o caso do Planossolo usa um perfil real do conjunto curado, porque
@@ -197,16 +202,18 @@ CASOS = [
          "acrescentado depois de ler a árvore de prova do caso anterior, que "
          "mostrou a regra da 5ª refutando o Neossolo pelo glei sem a exceção da "
          "textura arenosa; o esperado é o da norma, não o do código"),
-    Caso("contato lítico nos primeiros 30 cm (Vertissolos, só na 5ª)",
-         "5ª, Cap. 4, requisito (c)",
-         True,
+    Caso("contato lítico nos primeiros 30 cm (Vertissolos, nas duas edições)",
+         "5ª, Cap. 4, requisito (c); 6ª, p. 115 e 122, requisito (c)",
+         False,
          lambda: Perfil("par-vertico-raso", [
              h("A", 0, 10, "10YR", 3, 2, ARGILA=450, C_ORG=8),
              h("Cv", 10, 25, "10YR", 4, 2, ARGILA=500, C_ORG=2),
              h("R", 25, 60)]),
-         refuta("VERTISSOLO"), nao_refuta("VERTISSOLO"),
-         "o horizonte vértico depende de atributos que o contrato não traz; a "
-         "6ª só pode deixá-lo pendente"),
+         refuta("VERTISSOLO"), refuta("VERTISSOLO"),
+         "escrito como divergência (requisito só na 5ª) até a auditoria de "
+         "2026-12-07, que releu a 6ª: o requisito (c) consta da definição e da "
+         "chave, sem o duripã. O contrato não informa contato lítico, e as "
+         "duas bases deixam o requisito pendente: o caso não se reproduz"),
 ]
 
 

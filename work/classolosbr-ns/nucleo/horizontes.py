@@ -361,14 +361,16 @@ def _identificar_horizonte(perfil: Perfil, h: Horizonte) -> list[Identificacao]:
 #: os dois custou três Latossolos refutados indevidamente (ver `_veto`).
 RT_MAXIMA_NITICO = 1.5
 
-#: Limiares da relação textural que caracterizam um B textural — **existem
-#: apenas na 5ª edição** (2018, Cap. 2): relação > 1,50 se o A tem mais de
-#: 400 g/kg de argila; > 1,70 entre 150 e 400; > 1,80 abaixo de 150.
-#: A 6ª edição **suprimiu os números** e passou a definir o B textural de
-#: forma qualitativa ("o teor de argila do horizonte B textural é maior que o
-#: do horizonte A ou E"), com a cerosidade como critério de campo.
-#: Mantidos aqui por serem insumo da Camada de Versão, e **não usados** pelo
-#: núcleo da 6ª edição.
+#: Limiares da relação textural que caracterizam um B textural, **iguais nas
+#: duas edições**: relação > 1,50 se o A tem mais de 400 g/kg de argila;
+#: > 1,70 entre 150 e 400; > 1,80 abaixo de 150 (5ª ed., Cap. 2, item h,
+#: p. 56; 6ª ed., Cap. 2, item g, p. 66). Na 6ª, a definição abre com uma
+#: frase qualitativa ("o teor de argila do horizonte B textural é maior que o
+#: do horizonte A ou E"), mas mantém os números entre os critérios
+#: alternativos e–h. **Não são lidos por nenhuma regra**, em nenhuma das
+#: bases: o B textural e o B latossólico são identificados pelo símbolo. O
+#: nome da constante é anterior à correção de 2026-12-08, que retirou deste
+#: comentário a afirmação falsa de que a 6ª suprimira os números.
 RT_B_TEXTURAL_5ED = ((400, 1.50), (150, 1.70), (0, 1.80))
 
 
@@ -540,20 +542,23 @@ def _veto(perfil: Perfil, h: Horizonte, tipo: str) -> str | None:
     só da relação textural.
 
     ⚠️ **Não há veto de relação textural para o B latossólico.** Duas
-    tentativas foram feitas e
-    ambas estavam erradas, por motivos diferentes:
+    tentativas foram feitas e removidas:
 
     1. limiares variáveis 1,80 / 1,70 / 1,50 conforme a argila do A — números
-       corretos, mas da **5ª edição**, que a 6ª suprimiu;
+       corretos e presentes nas **duas** edições (5ª, p. 56; 6ª, p. 66); a
+       remoção, em 2026-09-07, apoiou-se na premissa falsa de que a 6ª os
+       suprimira (corrigida em 2026-12-08);
     2. limite fixo de 1,5 — número correto, mas do **B nítico**, atribuído por
        engano ao B latossólico.
 
-    O que a 6ª edição de fato diz sobre o B latossólico é **relativo**, não
-    numérico: o incremento de argila deve apresentar "valores menores que
-    aqueles necessários para caracterizar um horizonte B textural" — e a 6ª
-    não numera esses valores. Sem número na norma, não há veto defensável, e
-    inventar um refuta Latossolos legítimos em silêncio. Fica declarado como
-    limitação, não como pendência a preencher com um palpite.
+    As duas edições definem o B latossólico por contraste: o incremento de
+    argila deve apresentar "valores menores que aqueles necessários para
+    caracterizar um horizonte B textural" (5ª, p. 58; 6ª, p. 68). Um veto
+    fiel exigiria calcular a relação na seção de controle, que depende da
+    espessura do A, e lembrar que a relação é só um dos critérios
+    alternativos do B textural (itens e–h da 6ª). Não foi implementado, e
+    seu efeito não foi medido: fica declarado como limitação da versão
+    avaliada.
     """
     if tipo == "B latossólico":
         return _espessura_b_latossolico(perfil, h)[0]

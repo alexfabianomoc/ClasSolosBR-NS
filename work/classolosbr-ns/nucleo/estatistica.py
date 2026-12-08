@@ -58,6 +58,42 @@ def bootstrap_por_grupo(grupos: Sequence[Sequence[int]], reamostras: int = 2000,
     return (lo, hi)
 
 
+def bootstrap_media_por_grupo(grupos: Sequence[Sequence[float]], reamostras: int = 2000,
+                              semente: int = 20261015, nivel: float = 0.95
+                              ) -> tuple[float, float]:
+    """Intervalo percentil para a média de valores reais, reamostrando grupos inteiros.
+
+    Irmã de `bootstrap_por_grupo`, que trata proporções (resultados 0/1); esta
+    trata qualquer valor — em particular a **diferença pareada** de cada
+    observação (por exemplo, medições pela recomendação menos medições pela
+    ordem aleatória, no mesmo perfil). O pareamento é preservado porque a
+    unidade sorteada carrega a diferença já calculada, e não os dois termos
+    separados. Cada réplica sorteia, com reposição, tantos grupos quantos há,
+    e a estimativa é a média de todas as observações dos grupos sorteados.
+    Com grupos unitários, equivale a reamostrar observações (perfis).
+
+    Escrita na auditoria de 2026-12-07 para dar programa ao intervalo da
+    diferença pareada da próxima medição (artigo, Tabela 2): é uma
+    **reconstrução independente**; o programa que produziu o número publicado
+    não foi localizado. Mesmo sorteio e mesmos percentis de
+    `bootstrap_por_grupo`.
+    """
+    grupos = [list(g) for g in grupos if len(g)]
+    if not grupos:
+        return (math.nan, math.nan)
+    rng = random.Random(semente)
+    estimativas = []
+    for _ in range(reamostras):
+        amostra = [grupos[rng.randrange(len(grupos))] for _ in grupos]
+        n = sum(len(g) for g in amostra)
+        estimativas.append(sum(sum(g) for g in amostra) / n)
+    estimativas.sort()
+    cauda = (1 - nivel) / 2
+    lo = estimativas[int(cauda * reamostras)]
+    hi = estimativas[min(reamostras - 1, int((1 - cauda) * reamostras))]
+    return (lo, hi)
+
+
 def auc(positivos: Iterable[float], negativos: Iterable[float]) -> float:
     """Área sob a curva ROC pela estatística de Mann-Whitney (empates = ½)."""
     pos, neg = list(positivos), list(negativos)

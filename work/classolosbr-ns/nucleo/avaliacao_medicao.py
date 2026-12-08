@@ -1,6 +1,8 @@
 """Avaliação da próxima medição do Avaliador Parcial (`nucleo.medicao`).
 
     python -m nucleo.avaliacao_medicao [--bdsolos N] [--json SAIDA.json]
+        [--intervalos SAIDA.json] [--reamostras 2000] [--semente-bootstrap 20261015]
+        [--configuracao-historica]
 
 Protocolo. Parte-se de um perfil cuja classificação é conclusiva com todos os
 dados. Retiram-se três unidades de medida presentes (determinação num
@@ -24,6 +26,18 @@ corrente (`medicao.Recomendacao.violacoes`).
 
 No acervo nacional, os doadores do mesmo levantamento do perfil avaliado são
 excluídos, para que a simulação não use o próprio dado.
+
+Intervalo da diferença pareada (`--intervalos`). Para cada perfil, a
+diferença é o número de medições pela recomendação menos o número esperado
+na ordem aleatória, no mesmo perfil. O intervalo de 95% é o *bootstrap*
+percentil da média dessas diferenças (`estatistica.bootstrap_media_por_grupo`),
+reamostrando **perfis** no conjunto curado e **levantamentos** inteiros no
+acervo. Acrescentado na auditoria de 2026-12-07 como **reconstrução
+independente** do intervalo publicado no artigo (Tabela 2): o programa que o
+produziu originalmente não foi localizado. Não altera as médias nem os
+intervalos de Wilson do relatório. `--configuracao-historica` desliga as
+correções C1–C5 (`avaliador.CORRECOES_INTEGRACAO`), configuração dos números
+publicados.
 """
 
 from __future__ import annotations
@@ -36,15 +50,20 @@ import random
 import sys
 from pathlib import Path
 
+from . import avaliador
 from .avaliacao import PYKKA7
 from .avaliador import classificar
-from .estatistica import fmt, wilson
+from .estatistica import bootstrap_media_por_grupo, fmt, wilson
 from .medicao import (ACOMPANHAM, DERIVADOS, UNIDADES, alcancaveis, falta,
                       recomendar)
 from .perfil import _derivados, carregar_json
 
 SEMENTE = 20261018
 RETIRADAS = 3
+#: Semente e réplicas do intervalo da diferença pareada: as padrão de
+#: `estatistica`, as mesmas da reconstrução de 2026-12-07.
+SEMENTE_BOOTSTRAP = 20261015
+REAMOSTRAS = 2000
 
 
 def retirar(perfil, unidades):
@@ -150,13 +169,51 @@ def relatorio(nome, linhas):
             "topo_1": t1, "melhor": melhor, "pior": pior}
 
 
+def intervalo_diferenca(nome, linhas, unidade, reamostras=REAMOSTRAS,
+                        semente=SEMENTE_BOOTSTRAP, nivel=0.95):
+    """Intervalo percentil da diferença pareada (ganho − aleatória).
+
+    `unidade` é "perfil" (cada perfil é um grupo) ou "levantamento" (grupo =
+    segundo campo de `BDSolos|<levantamento>|...`).
+    """
+    grupos: dict[str, list[float]] = {}
+    for l in linhas:
+        chave = l["perfil"] if unidade == "perfil" else l["perfil"].split("|")[1]
+        grupos.setdefault(chave, []).append(l["ganho"] - l["aleatoria"])
+    valores = [d for g in grupos.values() for d in g]
+    n = len(valores)
+    media = sum(valores) / n if n else float("nan")
+    lo, hi = bootstrap_media_por_grupo(list(grupos.values()), reamostras, semente, nivel)
+    print(f"   diferença pareada ganho − aleatória: {media:.4f} "
+          f"[IC {100 * nivel:.0f}%, bootstrap percentil por {unidade}: "
+          f"{lo:.4f} a {hi:.4f}; {len(grupos)} grupos, {n} perfis, "
+          f"{reamostras} réplicas, semente {semente}]")
+    return {"conjunto": nome, "unidade_reamostrada": unidade, "grupos": len(grupos),
+            "observacoes": n,
+            "media_ganho": sum(l["ganho"] for l in linhas) / n if n else None,
+            "media_aleatoria": sum(l["aleatoria"] for l in linhas) / n if n else None,
+            "diferenca_media": media, "nivel": nivel, "ic_inferior": lo, "ic_superior": hi,
+            "metodo": "bootstrap percentil da média das diferenças pareadas, "
+                      "reamostrando grupos inteiros com reposição",
+            "reamostras": reamostras, "semente": semente}
+
+
 def main(argv=None) -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("--bdsolos", type=int, default=0,
                     help="avaliar também N perfis conclusivos do acervo nacional")
     ap.add_argument("--json", type=Path)
+    ap.add_argument("--intervalos", type=Path,
+                    help="gravar o intervalo da diferença pareada (JSON)")
+    ap.add_argument("--reamostras", type=int, default=REAMOSTRAS)
+    ap.add_argument("--semente-bootstrap", type=int, default=SEMENTE_BOOTSTRAP)
+    ap.add_argument("--configuracao-historica", action="store_true",
+                    help="desligar as correções C1–C5 (números publicados)")
     args = ap.parse_args(argv)
+    if args.configuracao_historica:
+        avaliador.CORRECOES_INTEGRACAO = False
+    intervalos = []
     print("Próxima medição do Avaliador Parcial — três unidades retiradas de perfis conclusivos")
     rng = random.Random(SEMENTE)
     curado = []
@@ -168,23 +225,41 @@ def main(argv=None) -> int:
             if c:
                 curado.append(c)
     saida = {"curado": relatorio("Conjunto curado", curado)}
+    if args.intervalos:
+        intervalos.append(intervalo_diferenca("curado", curado, "perfil",
+                                              args.reamostras, args.semente_bootstrap))
     if args.bdsolos:
         from .avaliacao_bdsolos import carregar
         dados = [p for _, p in carregar() if classificar(p).conclusivo]
         rng2 = random.Random(SEMENTE)
         rng2.shuffle(dados)
         bd = []
+        examinados = 0
         for p in dados:
             if len(bd) >= args.bdsolos:
                 break
+            examinados += 1
             c = caso(p, rng2, lev=p.id_ponto.split("|")[1])
             if c:
                 bd.append(c)
         saida["bdsolos"] = relatorio("Acervo nacional (amostra)", bd)
+        saida["bdsolos"]["examinados"] = examinados
+        if args.intervalos:
+            intervalos.append(intervalo_diferenca("acervo", bd, "levantamento",
+                                                  args.reamostras, args.semente_bootstrap))
         curado += bd
     if args.json:
         args.json.write_text(json.dumps({"resumo": saida, "casos": curado}, ensure_ascii=False,
                                         indent=1), encoding="utf-8")
+    if args.intervalos:
+        args.intervalos.write_text(json.dumps({
+            "programa": "python -m nucleo.avaliacao_medicao",
+            "argumentos": list(argv) if argv is not None else sys.argv[1:],
+            "configuracao_historica": not avaliador.CORRECOES_INTEGRACAO,
+            "semente_retiradas": SEMENTE, "retiradas_por_perfil": RETIRADAS,
+            "procedencia": "reconstrução independente (auditoria de 2026-12-07); "
+                           "o programa original do intervalo publicado não foi localizado",
+            "intervalos": intervalos}, ensure_ascii=False, indent=1), encoding="utf-8")
     return 0
 
 

@@ -1417,6 +1417,86 @@ def teste_b_nitico_por_kleene() -> None:
             "relação textural sem limite superior em nenhum B: None, sem erro")
 
 
+def teste_vertissolos_requisito_c_6ed() -> None:
+    """Requisito (c) dos Vertissolos na 6ª (auditoria de 2026-12-07).
+
+    **Norma** (6ª, Cap. 3, p. 115, e Cap. 4, p. 122): ausência de contato
+    lítico ou lítico fragmentário ou horizonte petrocálcico nos primeiros
+    30 cm — sem o duripã, que a 5ª inclui (5ª, p. 106 e 112). **Implementação
+    publicada** (tag v1.0.0): a base da 6ª omitia o requisito. **Implementação
+    corrigida**: o requisito entra como `Pendente`, porque o contrato não
+    informa contato lítico (o símbolo R não é lido como tal; monografia, §5.9).
+    O desfecho não muda: a conjunção já tinha pendências (b) e (d), e, em três
+    valores, mais um indeterminado não altera o resultado. Por isso a base não
+    **conclui** Vertissolo diante de rocha a 25 cm, mas também não o **refuta**,
+    como a norma faria — o caso da Camada de Versão segue não reproduzido.
+    """
+    from .avaliacao_versao import h
+    from . import regras as rg
+    print("\nVertissolos: requisito (c) na 6ª (auditoria de 2026-12-07)")
+    r6 = regra("VERTISSOLO")
+    r5 = next(r for r in CHAVE_5ED if r.classe == "VERTISSOLO")
+
+    def requisito_c(rg_):
+        return [p for p in rg_.condicao.partes
+                if isinstance(p, rg.Pendente) and "requisito (c)" in p.fonte]
+
+    c6, c5 = requisito_c(r6), requisito_c(r5)
+    confere(len(c6) == 1, "6ª: o requisito (c) consta da regra, uma vez")
+    confere(bool(c6) and all(s in c6[0].motivo for s in
+                             ("contato lítico", "lítico fragmentário", "petrocálcico")),
+            "6ª: contato lítico, lítico fragmentário e petrocálcico no requisito (c)")
+    confere(bool(c6) and "duripã" not in c6[0].motivo,
+            "6ª: sem o duripã, que a definição e a chave retiraram (p. 115 e 122)")
+    confere(len(c5) == 1 and "duripã" in c5[0].motivo,
+            "5ª: o requisito (c) mantém o duripã — regras distintas, não confundir")
+    confere(len(c5) == 1 and "lítico fragmentário" in c5[0].motivo,
+            "5ª: o motivo do requisito (c) cita o lítico fragmentário (5ª, p. 106 e 112)")
+
+    raso = Perfil("par-vertico-raso", [
+        h("A", 0, 10, "10YR", 3, 2, ARGILA=450, C_ORG=8),
+        h("Cv", 10, 25, "10YR", 4, 2, ARGILA=500, C_ORG=2),
+        h("R", 25, 60)])
+    corrigida = avaliar(r6.condicao, raso)
+    publicada = avaliar(rg.E(partes=tuple(p for p in r6.condicao.partes if p not in c6),
+                             fonte=r6.condicao.fonte), raso)
+    confere(corrigida.valor is I,
+            "rocha a 25 cm, base corrigida: Vertissolo indeterminado, não concluído")
+    confere(any("requisito (c)" in f.fonte for f in corrigida.filhos if f.valor is I),
+            "base corrigida: a pendência do requisito (c) aparece na árvore de prova")
+    confere(publicada.valor is corrigida.valor,
+            "base publicada (sem o requisito): mesmo desfecho — a omissão não mudou resultado")
+    confere(classificar(raso, CHAVE_6ED).classe != "VERTISSOLO",
+            "a 6ª não conclui Vertissolo com rocha nos primeiros 30 cm")
+    sem_vertico = Perfil("sint-sem-vertico", [
+        h("A", 0, 20, "10YR", 3, 2, ARGILA=450),
+        h("Bw", 20, 120, "5YR", 4, 6, ARGILA=500)])
+    confere(avaliar(r6.condicao, sem_vertico).valor is F,
+            "sem horizonte vértico: a regra segue refutada (as outras condições preservadas)")
+
+
+def teste_bootstrap_da_diferenca_pareada() -> None:
+    """Intervalo da diferença pareada (Tabela 2 do artigo), reconstruído em
+    2026-12-07: `estatistica.bootstrap_media_por_grupo`."""
+    import random
+    from .estatistica import bootstrap_media_por_grupo, bootstrap_por_grupo
+    print("\nbootstrap da diferença pareada (Tabela 2)")
+    d = [-1.0, -0.5, 0.0, -2.0, -1.0, 0.5, -1.5, -1.0]
+    lo, hi = bootstrap_media_por_grupo([[x] for x in d], 2000, 20261015)
+    rng = random.Random(20261015)
+    est = sorted(sum(d[rng.randrange(len(d))] for _ in d) / len(d) for _ in range(2000))
+    confere((lo, hi) == (est[50], est[1950]),
+            "grupos unitários = reamostrar perfis (mesmo sorteio, percentis 2,5 e 97,5)")
+    confere(lo <= sum(d) / len(d) <= hi, "a média observada fica dentro do intervalo")
+    confere(bootstrap_media_por_grupo([[x] for x in d], 2000, 20261015) == (lo, hi),
+            "semente fixa: o intervalo se repete")
+    grupos = [[1, 1, 1], [0], [1, 0], [0, 0]]
+    confere(bootstrap_media_por_grupo(grupos) == bootstrap_por_grupo(grupos),
+            "em dados 0/1, coincide com o bootstrap de proporções por grupo")
+    confere(bootstrap_media_por_grupo([[x] for x in d]) != bootstrap_media_por_grupo([d[:4], d[4:]]),
+            "a unidade reamostrada importa: perfis × grupos dão intervalos distintos")
+
+
 def main() -> int:
 
     if not PYKKA7.exists():
@@ -1452,7 +1532,9 @@ def main() -> int:
                   teste_cotejo_causas_da_nao_conclusao,
                   teste_tipicidade_fisicamente_possivel,
                   teste_registro_de_curadoria_classificado,
-                  teste_glei_em_solo_arenoso_nos_neossolos_5ed):
+                  teste_glei_em_solo_arenoso_nos_neossolos_5ed,
+                  teste_vertissolos_requisito_c_6ed,
+                  teste_bootstrap_da_diferenca_pareada):
         teste()
     print(f"\n{'FALHAS: ' + str(len(_falhas)) if _falhas else 'tudo passou'}")
     return 1 if _falhas else 0
